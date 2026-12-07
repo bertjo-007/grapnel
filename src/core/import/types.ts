@@ -1,6 +1,6 @@
 import type { Lang } from '../types';
 
-export type ImportFormat = 'txt' | 'csv' | 'tsv' | 'xlsx' | 'docx' | 'pdf' | 'image' | 'json' | 'paste';
+export type ImportFormat = 'txt' | 'csv' | 'tsv' | 'xlsx' | 'xls' | 'docx' | 'pdf' | 'image' | 'json' | 'paste';
 
 /** Ein Stück Quelltext: eine Zeile, ein Absatz oder eine Tabellenzeile. */
 export interface Block {
@@ -63,7 +63,15 @@ export interface ColumnMapping {
 }
 
 export type Structure =
-  | { kind: 'columns'; mapping: ColumnMapping; hasHeader: boolean }
+  | {
+      kind: 'columns';
+      mapping: ColumnMapping;
+      hasHeader: boolean;
+      /** Welche Zeile die Kopfzeile ist (Herkunft); ohne Angabe die erste Tabellenzeile. */
+      headerSource?: string;
+      /** Überschriften wie «1.3  Aussehen» werden zu Schlagwörtern der folgenden Karten. */
+      sections?: boolean;
+    }
   | { kind: 'delimited'; delimiter: string }
   | { kind: 'alternating' }
   | { kind: 'blocks' }

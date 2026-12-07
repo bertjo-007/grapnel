@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { db } from '../../core/db/db';
 import { commitImport, type CommitResult } from '../../core/import/commit';
-import { DELIMITERS, detectStructure, detectHeader } from '../../core/import/detect';
+import { DELIMITERS, detectStructure, inferColumns } from '../../core/import/detect';
 import { ACCEPTED_FILES, extractBytes, kindOf } from '../../core/import/extract';
 import { extractLines } from '../../core/import/extract/text';
 import { guessLangs } from '../../core/import/lang';
@@ -146,10 +146,7 @@ export function ImportPage() {
     if (!ex) return;
     let st: Structure;
     if (kind === 'columns') {
-      const first = ex.blocks.find((b) => b.cells && b.cells.length >= 2);
-      const cols = Math.max(2, ...ex.blocks.map((b) => b.cells?.length ?? 0));
-      const det = first ? detectHeader(first.cells!, cols) : { mapping: detectHeader([], cols).mapping, isHeader: false };
-      st = { kind: 'columns', mapping: det.mapping, hasHeader: det.isHeader };
+      st = inferColumns(ex.blocks);
     } else if (kind === 'delimited') st = { kind: 'delimited', delimiter: (structure.kind === 'delimited' && structure.delimiter) || ';' };
     else st = { kind } as Structure;
     setStructure(st);
@@ -468,6 +465,16 @@ export function ImportPage() {
                 rebuild(ex, st, langs);
               }}
               label={t('import.header')}
+            />
+            <Switch
+              checked={!!structure.sections}
+              onChange={(v) => {
+                const st: Structure = { ...structure, sections: v };
+                setStructure(st);
+                rebuild(ex, st, langs);
+              }}
+              label={t('import.sections')}
+              help={t('import.sections.help')}
             />
           </div>
         )}

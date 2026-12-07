@@ -1,6 +1,6 @@
 import { looseKey } from '../answer/normalize';
 import type { Card, Lang } from '../types';
-import { SOFT_DELIMITERS } from './detect';
+import { isSectionRow, SOFT_DELIMITERS } from './detect';
 import { pairAlternating } from './pair';
 import type { Block, ColumnMapping, Extracted, PreviewRow, RowStatus, Structure } from './types';
 
@@ -51,17 +51,32 @@ function unassignedRow(b: Block, index: number): PreviewRow {
   return r;
 }
 
-function fromColumns(blocks: Block[], m: ColumnMapping, hasHeader: boolean): PreviewRow[] {
+function fromColumns(blocks: Block[], m: ColumnMapping, hasHeader: boolean, headerSource?: string, sections?: boolean): PreviewRow[] {
   const rows: PreviewRow[] = [];
   let headerSkipped = !hasHeader;
+  // Laufende Überschriften (Abschnitt, Unterabschnitt) werden Schlagwörter der Karten darunter.
+  let section: string | null = null;
+  let sub: string | null = null;
   for (const b of blocks) {
     if (!b.text.trim() && !(b.cells ?? []).some((c) => c.trim())) continue;
     if (!b.cells || b.cells.length < 2) {
       rows.push(unassignedRow(b, rows.length));
       continue;
     }
-    if (!headerSkipped) {
+    if (!headerSkipped && (headerSource === undefined || b.source === headerSource)) {
       headerSkipped = true;
+      continue;
+    }
+    if (sections && isSectionRow(b.cells, m, b.bold)) {
+      const text = clean(b.cells[m.front]).replace(/\s+/g, ' ');
+      const level = (text.match(/^(\d+(?:\.\d+)*)/)?.[1].split('.').length ?? 2) - 1;
+      // Kapitel (ohne Punkt) steckt schon im Set-Namen und setzt die Abschnitte zurück.
+      if (level <= 0) [section, sub] = [null, null];
+      else if (level === 1) [section, sub] = [text, null];
+      else sub = text;
+      const r = unassignedRow(b, rows.length);
+      r.front = text;
+      rows.push(r);
       continue;
     }
     const c = b.cells;
@@ -72,6 +87,7 @@ function fromColumns(blocks: Block[], m: ColumnMapping, hasHeader: boolean): Pre
     r.example = at(m.example);
     r.explanation = at(m.explanation);
     r.tags = m.tags === null ? [] : splitList(c[m.tags] ?? '', /[|,]/);
+    if (sections) for (const tag of [section, sub]) if (tag && !r.tags.includes(tag)) r.tags.push(tag);
     r.notes = at(m.notes);
     r.extraAnswers = m.answers === null ? [] : splitList(c[m.answers] ?? '', /\|/);
     r.extraFrontAnswers = m.frontAnswers === null ? [] : splitList(c[m.frontAnswers] ?? '', /\|/);
@@ -176,7 +192,7 @@ export function buildRows(ex: Extracted, st: Structure, langs: { front: Lang; ba
         return r;
       });
     case 'columns':
-      return fromColumns(ex.blocks, st.mapping, st.hasHeader);
+      return fromColumns(ex.blocks, st.mapping, st.hasHeader, st.headerSource, st.sections);
     case 'delimited':
       return fromDelimited(ex.blocks, st.delimiter);
     case 'blocks':

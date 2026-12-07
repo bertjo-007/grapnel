@@ -19,7 +19,7 @@ installierst du die App, dann startet sie wie jede andere App und funktioniert a
 Beim ersten Öffnen legt Grapnel sechs Französisch-Sets an: «Französischwörter» und die
 Kapitel 1, 6, 7, 11 und 19 aus dem Langenscheidt-Grundwortschatz (zusammen 1915 Karten).
 Sets, die du löschst, kommen nicht wieder. Eigene Listen holst du über «Importieren» aus
-Word, Excel (.xlsx), CSV, Text, PDF oder Fotos.
+Word, Excel (.xlsx und das alte .xls), CSV, Text, PDF oder Fotos.
 
 ## Deine Daten
 
@@ -75,6 +75,7 @@ node e2e/seed.mjs      # Startsets im Dev-Server, Seitenbeschriftung
 node e2e/gems.mjs      # Juwelen: Maus, Wischen, Tastatur, Fragen, Spielende, Handy
 node e2e/gems-fx.mjs   # Juwelen-Symbole, Bombe Bild für Bild, reduzierte Bewegung
 node e2e/redesign.mjs  # jede Seite als Bild: Computer, Handy, dunkel, hell
+node e2e/xls.mjs       # alte Excel-Datei (.xls) über die Oberfläche importieren
 node e2e/flash-peek.mjs  # Karteikarten zeigen beim Weiterblättern keine Lösung
 npm run build:pages && npm run preview:pages   # dann:
 node e2e/pages.mjs     # Pages-Build: Startsets, kein Sync, Unterseiten, offline

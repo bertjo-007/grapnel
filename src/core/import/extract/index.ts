@@ -1,12 +1,13 @@
 import type { Extracted } from '../types';
 import { extractDocx } from './docx';
 import { decodeText, extractCsv, extractJson, extractLines } from './text';
+import { extractXls } from './xls';
 import { extractXlsx } from './xlsx';
 
 /** Endungen, die der Import annimmt (für das Dateifeld). */
-export const ACCEPTED_FILES = '.txt,.csv,.tsv,.tab,.xlsx,.docx,.pdf,.json,.png,.jpg,.jpeg,.webp,.heic';
+export const ACCEPTED_FILES = '.txt,.csv,.tsv,.tab,.xlsx,.xls,.docx,.pdf,.json,.png,.jpg,.jpeg,.webp,.heic';
 
-export type FileKind = 'txt' | 'csv' | 'tsv' | 'xlsx' | 'docx' | 'pdf' | 'json' | 'image' | 'unknown';
+export type FileKind = 'txt' | 'csv' | 'tsv' | 'xlsx' | 'xls' | 'docx' | 'pdf' | 'json' | 'image' | 'unknown';
 
 export function kindOf(name: string, mime = ''): FileKind {
   const ext = name.toLowerCase().split('.').pop() ?? '';
@@ -14,6 +15,7 @@ export function kindOf(name: string, mime = ''): FileKind {
   if (ext === 'csv' || mime === 'text/csv') return 'csv';
   if (ext === 'tsv' || ext === 'tab') return 'tsv';
   if (ext === 'xlsx') return 'xlsx';
+  if (ext === 'xls' || mime === 'application/vnd.ms-excel') return 'xls';
   if (ext === 'docx') return 'docx';
   if (ext === 'pdf' || mime === 'application/pdf') return 'pdf';
   if (ext === 'json') return 'json';
@@ -35,6 +37,8 @@ export async function extractBytes(data: ArrayBuffer, name: string, mime = ''): 
       return extractCsv(decodeText(data), name, '\t');
     case 'xlsx':
       return extractXlsx(data, name);
+    case 'xls':
+      return extractXls(data, name);
     case 'docx':
       return extractDocx(data, name);
     case 'json':
